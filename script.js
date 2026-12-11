@@ -186,13 +186,13 @@ async function generateResponse(botDiv) {
       const bytes = Uint8Array.from(atob(userData.file.data), c => c.charCodeAt(0));
       formData.append("file", new Blob([bytes], { type: userData.file.mime_type }), userData.file.fileName);
 
-      response = await fetch("https://chickle-general-ai-backend.onrender.com", {
+      response = await fetch("https://chickle-backend-contract-analysis.onrender.com", {
         method: "POST",
         body: formData,
         signal: controller.signal
       });
     } else {
-      response = await fetch("https://chickle-general-ai-backend.onrender.com", {
+      response = await fetch("https://chickle-backend-contract-analysis.onrender.com", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query: userData.message }),
