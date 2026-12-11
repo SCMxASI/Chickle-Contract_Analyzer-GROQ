@@ -8,7 +8,7 @@ B.Sc AI & ML, Adithya College of Arts and Science, Coimbatore
 ## 🔹 Overview
 
 **Chickle Contract Analyzer & Creator** is an AI-powered web application designed to analyze, summarize, and generate contracts automatically.  
-It integrates **llama-3.1-8b-instant** for advanced natural language understanding and **Flask (Python)** for backend processing.  
+It integrates **qwen/qwen3.8-27b** for advanced natural language understanding and **Flask (Python)** for backend processing.  
 
 Users can upload legal documents (PDFs), and the system intelligently extracts and interprets contract clauses — producing concise, structured, and readable insights.
 
@@ -20,7 +20,7 @@ Users can upload legal documents (PDFs), and the system intelligently extracts a
 - AI-based generation of new legal drafts.  
 - Clean, structured Markdown-formatted output.  
 - Advanced PDF text extraction using `pdfplumber`.  
-- Backend built with Flask, integrated with llama-3.1-8b-instant API.  
+- Backend built with Flask, integrated with qwen3.8-27b API.  
 - Secure, efficient, and production-ready design.  
 
 ---
@@ -31,7 +31,7 @@ Users can upload legal documents (PDFs), and the system intelligently extracts a
 |------------|-------------|
 | **Frontend** | HTML, CSS, JavaScript |
 | **Backend** | Flask (Python) |
-| **AI Model** | llama-3.1-8b-instant |
+| **AI Model** | qwen3.8-27b |
 | **PDF Parser** | pdfplumber |
 | **Hosting** | Netlify (Frontend), Flask Server (Backend) |
 
