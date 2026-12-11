@@ -33,7 +33,7 @@ Users can upload legal documents (PDFs), and the system intelligently extracts a
 | **Backend** | Flask (Python) |
 | **AI Model** | qwen3.8-27b |
 | **PDF Parser** | pdfplumber |
-| **Hosting** | Netlify (Frontend), Flask Server (Backend) |
+| **Hosting** | Netlify (Frontend), Render (Backend) |
 
 ---
 
