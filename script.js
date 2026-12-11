@@ -1,4 +1,9 @@
 /* =========================
+   CONFIG
+========================= */
+const API_URL = "https://chickle-backend-contract-analysis.onrender.com/ask";
+
+/* =========================
    DOM REFERENCES
 ========================= */
 const container = document.querySelector(".container");
@@ -74,7 +79,6 @@ const scrollToBottom = () => {
   });
 };
 
-
 const createMessage = (html, ...cls) => {
   const div = document.createElement("div");
   div.classList.add("message", ...cls);
@@ -88,11 +92,12 @@ const cleanLLMResponse = txt =>
     .replace(/As an AI language model.*?(\n|\. )/i, "") // remove boilerplate
     .split("\n")                                       // split lines
     .map(line => line.trim())                          // remove leading/trailing spaces per line
-    .filter(line => line.length > 0)                  // remove empty lines
-    .join("\n");                                      // join lines back
+    .filter(line => line.length > 0)                   // remove empty lines
+    .join("\n");                                       // join lines back
 
+// Characters revealed per animation tick (higher = faster on long answers)
+const CHARS_PER_TICK = 4;
 
-    
 const typingEffect = (text, el, wrapper) => new Promise(resolve => {
   let i = 0;
   let buffer = "";
@@ -100,7 +105,8 @@ const typingEffect = (text, el, wrapper) => new Promise(resolve => {
 
   const typeChar = () => {
     if (i < text.length && !stopTyping) {
-      buffer += text[i++];
+      buffer += text.slice(i, i + CHARS_PER_TICK);
+      i += CHARS_PER_TICK;
 
       // normalize consecutive newlines
       const normalizedBuffer = buffer.replace(/\n{2,}/g, "\n");
@@ -109,7 +115,7 @@ const typingEffect = (text, el, wrapper) => new Promise(resolve => {
       let rendered = md.render(normalizedBuffer);
 
       // ===== INLINE TRANSFORM =====
-      // paragraphs → <span> + <br>
+      // paragraphs → inline + <br>
       rendered = rendered.replace(/<p>(.*?)<\/p>/g, "$1<br>");
 
       // headers → inline bold + optional class
@@ -132,28 +138,22 @@ const typingEffect = (text, el, wrapper) => new Promise(resolve => {
       scrollToBottom();
       setTimeout(typeChar, 1);
     } else {
-  wrapper.classList.remove("loading");
-  document.body.classList.remove("bot-responding");
+      wrapper.classList.remove("loading");
+      document.body.classList.remove("bot-responding");
 
-  // ADD END-OF-RESPONSE LINE
-  const endLine = document.createElement("div");
-  endLine.className = "end-of-response";
-  endLine.textContent = "—— End of response ——. Ask me anything else!";
-  el.appendChild(endLine);
+      // ADD END-OF-RESPONSE LINE
+      const endLine = document.createElement("div");
+      endLine.className = "end-of-response";
+      endLine.textContent = "—— End of response ——. Ask me anything else!";
+      el.appendChild(endLine);
 
-  scrollToBottom();
-  resolve();
-}
-
+      scrollToBottom();
+      resolve();
+    }
   };
 
   typeChar();
 });
-
-
-
-
-  
 
 /* =========================
    CHAT SCROLL HANDLING
@@ -184,15 +184,19 @@ async function generateResponse(botDiv) {
       formData.append("query", userData.message);
 
       const bytes = Uint8Array.from(atob(userData.file.data), c => c.charCodeAt(0));
-      formData.append("file", new Blob([bytes], { type: userData.file.mime_type }), userData.file.fileName);
+      formData.append(
+        "file",
+        new Blob([bytes], { type: userData.file.mime_type }),
+        userData.file.fileName
+      );
 
-      response = await fetch("https://chickle-backend-contract-analysis.onrender.com"/ask, {
+      response = await fetch(API_URL, {
         method: "POST",
         body: formData,
         signal: controller.signal
       });
     } else {
-      response = await fetch("https://chickle-backend-contract-analysis.onrender.com"/ask, {
+      response = await fetch(API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query: userData.message }),
@@ -206,6 +210,7 @@ async function generateResponse(botDiv) {
     const cleanText = cleanLLMResponse(data.response);
     await typingEffect(cleanText, textEl, botDiv);
   } catch (err) {
+    console.error("[Chickle] Request failed:", err);
     textEl.textContent =
       err.name === "AbortError"
         ? "❌ Response stopped."
@@ -240,7 +245,7 @@ promptForm.addEventListener("submit", async e => {
   const userDiv = createMessage(userHTML, "user-message");
   userDiv.querySelector(".message-text").textContent = msg;
   chatsContainer.appendChild(userDiv);
-  scrollToBottom(true);
+  scrollToBottom();
 
   setTimeout(async () => {
     const botDiv = createMessage(
@@ -250,36 +255,10 @@ promptForm.addEventListener("submit", async e => {
       "loading"
     );
     chatsContainer.appendChild(botDiv);
-    scrollToBottom(true);
+    scrollToBottom();
     await generateResponse(botDiv);
   }, 60);
 });
-
-/* =========================
-   FILE HANDLING
-========================= */
-fileInput.onchange = () => {
-  const file = fileInput.files[0];
-  if (!file) return;
-
-  const reader = new FileReader();
-  reader.onload = e => {
-    userData.file = {
-      fileName: file.name,
-      data: e.target.result.split(",")[1],
-      mime_type: file.type,
-      isImage: file.type.startsWith("image/")
-    };
-
-    fileUploadWrapper.classList.add("active");
-  };
-  reader.readAsDataURL(file);
-};
-
-document.querySelector("#cancel-file-btn").onclick = () => {
-  userData.file = {};
-  fileUploadWrapper.className = "file-upload-wrapper";
-};
 
 /* =========================
    STOP RESPONSE
@@ -313,20 +292,10 @@ document.querySelector("#stop-response-btn").onclick = () => {
   scrollLocked = false;
 
   // Show scroll-to-bottom button if needed
-  if (
-    chatsContainer.scrollHeight > chatsContainer.clientHeight &&
-    typeof toggleScrollBtn === "function"
-  ) {
+  if (chatsContainer.scrollHeight > chatsContainer.clientHeight) {
     toggleScrollBtn(true);
   }
-  if (
-    chatsContainer.scrollHeight > chatsContainer.clientHeight &&
-    typeof toggleScrollButtonVisibility === "function"
-  ) {
-    toggleScrollButtonVisibility(true);
-  }
 };
-
 
 /* =========================
    THEME
@@ -342,11 +311,11 @@ themeToggleBtn.onclick = () => {
 };
 
 /* =========================
-   FIX: SUGGESTION BOXES
+   SUGGESTION BOXES
 ========================= */
 document.querySelectorAll(".suggestions-item").forEach(suggestion => {
   suggestion.addEventListener("click", () => {
-    // HARD RESET file UI state (this was missing)
+    // HARD RESET file UI state
     userData.file = {};
     fileUploadWrapper.classList.remove(
       "active",
@@ -360,44 +329,46 @@ document.querySelectorAll(".suggestions-item").forEach(suggestion => {
 });
 
 /* =========================
-   FIX: FILE UPLOAD TRIGGERS
+   FILE UPLOAD TRIGGERS
 ========================= */
-document.querySelector("#add-file-btn").onclick = () => {
-  fileInput.click();
-};
-
-document.querySelector(".file-icon").onclick = () => {
-  fileInput.click();
-};
+document.querySelector("#add-file-btn").onclick = () => fileInput.click();
+document.querySelector(".file-icon").onclick = () => fileInput.click();
 
 /* =========================
-   FILE HANDLING (RESTORED EXACTLY)
+   FILE HANDLING (PDF ONLY)
 ========================= */
 fileInput.addEventListener("change", () => {
   const file = fileInput.files[0];
   if (!file) return;
 
-  const isImage = file.type.startsWith("image/");
+  // HARD BLOCK NON-PDF FILES
+  const isPdf =
+    file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+
+  if (!isPdf) {
+    fileInput.value = "";
+    userData.file = {};
+    alert("Upload PDF only");
+    return;
+  }
+
   const reader = new FileReader();
 
   reader.onload = e => {
     const base64String = e.target.result.split(",")[1];
 
-    // restore preview behavior
+    // PDF has no image preview, so clear it
     const preview = fileUploadWrapper.querySelector(".file-preview");
-    if (preview) preview.src = e.target.result;
+    if (preview) preview.src = "";
 
-    // restore exact UI state logic
-    fileUploadWrapper.classList.add(
-      "active",
-      isImage ? "img-attached" : "file-attached"
-    );
+    fileUploadWrapper.classList.add("active", "file-attached");
+    fileUploadWrapper.classList.remove("img-attached");
 
     userData.file = {
       fileName: file.name,
       data: base64String,
-      mime_type: file.type,
-      isImage
+      mime_type: "application/pdf",
+      isImage: false
     };
 
     // allow re-upload of same file
@@ -406,10 +377,6 @@ fileInput.addEventListener("change", () => {
 
   reader.readAsDataURL(file);
 });
-
-/* ADD / FILE ICON BUTTONS */
-document.querySelector("#add-file-btn").onclick = () => fileInput.click();
-document.querySelector(".file-icon").onclick = () => fileInput.click();
 
 /* CANCEL FILE — FULL RESET */
 document.querySelector("#cancel-file-btn").onclick = () => {
@@ -421,6 +388,9 @@ document.querySelector("#cancel-file-btn").onclick = () => {
   );
 };
 
+/* =========================
+   DELETE CHATS
+========================= */
 document.querySelector("#delete-chats-btn").addEventListener("click", () => {
   // Clear messages
   chatsContainer.innerHTML = "";
@@ -434,32 +404,19 @@ document.querySelector("#delete-chats-btn").addEventListener("click", () => {
   scrollLocked = true;
 
   // Hide scroll button
-  if (typeof toggleScrollBtn === "function") {
-    toggleScrollBtn(false);
-  }
-  if (typeof toggleScrollButtonVisibility === "function") {
-    toggleScrollButtonVisibility(false);
-  }
+  toggleScrollBtn(false);
 
   // Reset file state
   userData.file = {};
   fileUploadWrapper.className = "file-upload-wrapper";
 
-  // 🔥 RESTORE SUGGESTIONS (THIS WAS MISSING)
+  // RESTORE SUGGESTIONS
   document.querySelector(".suggestions")?.classList.remove("hide");
 
-  // 🔥 REPLAY CHICKLE CORPS ANIMATION
+  // REPLAY CHICKLE CORPS ANIMATION
   wrapper.classList.add("animate-slide");
   setTimeout(() => wrapper.classList.remove("animate-slide"), 600);
 });
-
-// Clean every line from extra spaces
-const normalized = response
-  .split('\n')
-  .map(line => line.trim())  // trim both start and end
-  .filter(line => line.length > 0) // remove empty lines
-  .join('\n');
-chat.textContent = normalized;
 
 /* =========================
    INIT
@@ -469,4 +426,3 @@ window.addEventListener("DOMContentLoaded", () => {
   document.body.classList.add("fade-in-bottom");
   setTimeout(() => wrapper.classList.remove("animate-slide"), 600);
 });
-
