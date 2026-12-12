@@ -1,7 +1,7 @@
 # 🧾 Chickle Contract Analyzer & Creator 
 
 **Developed by Mohamed Asif**  
-B.Sc AI & ML, Adithya College of Arts and Science, Coimbatore  
+B.Sc AI & ML Graduate
 
 --- 
 
