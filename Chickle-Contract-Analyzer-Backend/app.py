@@ -4,17 +4,51 @@ import pdfplumber
 from io import BytesIO
 import re
 import os
-from groq import Groq
+from openai import OpenAI
 
 # -------------------- APP SETUP --------------------
 
 app = Flask(__name__)
 CORS(app)
 
-# -------------------- GROQ CONFIG --------------------
+# -------------------- OPENROUTER CONFIG --------------------
+# Render env vars:  OPENROUTER_API_KEY (required)
+#                   OPENROUTER_MODEL   (optional, any model ID ending in :free)
 
-client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
-MODEL_NAME = "qwen/qwen3.8-27b"
+API_KEY = os.environ.get("OPENROUTER_API_KEY", "").strip()
+MODEL_NAME = os.environ.get("OPENROUTER_MODEL", "nvidia/nemotron-3.5-lightning:free").strip()
+
+if not API_KEY:
+    print("[WARN] OPENROUTER_API_KEY is not set")
+
+client = OpenAI(
+    api_key=API_KEY or "missing",
+    base_url="https://openrouter.ai/api/v1",
+    timeout=60,
+    max_retries=0,
+)
+
+
+def call_llm(system_prompt: str, user_prompt: str) -> str:
+    """Returns the model text, or "" on any failure."""
+    try:
+        r = client.chat.completions.create(
+            model=MODEL_NAME,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            temperature=0.3,
+            max_tokens=4096,
+        )
+        text = (r.choices[0].message.content or "") if r.choices else ""
+        # strip reasoning blocks some models emit
+        return re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
+    except Exception as e:
+        print("[ERROR] OpenRouter failure:", repr(e)[:300])
+        return ""
+
+SYSTEM_PROMPT = "You are a professional legal contract analyst."
 
 # -------------------- UTILS --------------------
 
@@ -69,7 +103,7 @@ Rules:
 Please use Chickle’s Legal Assistant instead:
 👉 https://chicklelegalassistai.netlify.app 
 
-    
+- Always keep the conversation open    
     "
 
 User query:
@@ -78,26 +112,14 @@ User query:
         else:
             prompt = query
 
-        response = client.chat.completions.create(
-            model=MODEL_NAME,
-            messages=[
-                {
-                    "role": "system",
-                    "content": "You are a professional legal contract analyst."
-                },
-                {
-                    "role": "user",
-                    "content": prompt
-                }
-            ],
-            temperature=0.3,
-            max_tokens=1200
-        )
+        text = call_llm(SYSTEM_PROMPT, prompt)
+        if not text:
+            return "⚠️ AI service temporarily unavailable."
 
-        return clean_markdown(response.choices[0].message.content)
+        return clean_markdown(text)
 
     except Exception as e:
-        print("[ERROR] Groq API failure:", e)
+        print("[ERROR] LLM failure:", e)
         return "⚠️ AI service temporarily unavailable."
 
 # -------------------- ROUTE --------------------
