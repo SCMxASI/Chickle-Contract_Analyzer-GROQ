@@ -561,3 +561,24 @@ body.light-theme .navbar {
     padding: 0.5em 1em;          /* optional: keep pre padding consistent */
 }
 
+/* ---------------------------------------------------- */
+/* Compact bot output spacing (paired with compactHTML() in script.js) */
+/* ---------------------------------------------------- */
+.chats-container .bot-message .message-text.md-root > div {
+  margin: 0 0 6px;
+  line-height: 1.5;
+}
+.chats-container .bot-message .message-text.md-root > .md-h {
+  margin: 10px 0 3px;
+}
+.chats-container .bot-message .message-text.md-root > .md-h:first-child {
+  margin-top: 0;
+}
+.chats-container .bot-message .message-text.md-root > .md-li {
+  margin: 0 0 3px;
+  padding-left: 16px;
+  text-indent: -16px;
+}
+.chats-container .bot-message .message-text.md-root > .end-of-response {
+  margin: 10px 0 0;
+}

@@ -7,7 +7,7 @@
     <!-- Linking Google Fonts For Icons -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@32,400,0,0" />
     
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=4" />
     <link rel="icon" href="img/logo.png">
   </head>
   <body>
@@ -53,7 +53,7 @@
               <!-- File Upload Wrapper -->
               <div class="file-upload-wrapper">
                 <img src="#" class="file-preview" />
-                <input id="file-input" type="file" accept="image/*, .pdf, .txt, .csv" hidden />
+                <input id="file-input" type="file" accept=".pdf,application/pdf" hidden />
                 <button type="button" class="file-icon material-symbols-rounded">description</button>
                 <button id="cancel-file-btn" type="button" class="material-symbols-rounded">close</button>
                 <button id="add-file-btn" type="button" class="material-symbols-rounded">attach_file</button>
@@ -71,8 +71,8 @@
       </div>
     </div>
     </div>
-    <script src="script.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/markdown-it/dist/markdown-it.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/markdown-it@14.1.0/dist/markdown-it.min.js"></script>
+    <script src="script.js?v=4"></script>
   
   </body>
 </html>
